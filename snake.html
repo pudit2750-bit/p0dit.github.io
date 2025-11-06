@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <title>🐍 เกมงู Snake</title>
+  <style>
+    body {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #111827;
+      color: white;
+      font-family: sans-serif;
+      user-select: none;
+      touch-action: none;
+    }
+    canvas {
+      background: #1f2937;
+      margin-top: 20px;
+      border-radius: 8px;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(3, 60px);
+      grid-template-rows: repeat(3, 60px);
+      gap: 8px;
+      margin: 20px 0;
+      justify-content: center;
+    }
+    .controls button {
+      background: #2563eb;
+      color: white;
+      font-size: 24px;
+      border: none;
+      border-radius: 8px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      cursor: pointer;
+    }
+    .controls button:active {
+      background: #1d4ed8;
+      transform: scale(0.95);
+    }
+    #score {
+      font-size: 20px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <h1>🐍 เกมงู Snake</h1>
+  <canvas id="game" width="320" height="320"></canvas>
+  <div id="score">คะแนน: 0</div>
+
+  <!-- ปุ่มควบคุมทิศทาง -->
+  <div class="controls">
+    <div></div>
+    <button id="up">⬆️</button>
+    <div></div>
+    <button id="left">⬅️</button>
+    <div></div>
+    <button id="right">➡️</button>
+    <div></div>
+    <button id="down">⬇️</button>
+    <div></div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const cell = 16; // ขนาดช่อง
+    const cols = canvas.width / cell;
+    const rows = canvas.height / cell;
+
+    let snake, apple, dir, nextDir, score, running, loop;
+
+    // เริ่มเกมใหม่
+    function reset() {
+      snake = [{x: 5, y: 5}, {x: 4, y: 5}, {x: 3, y: 5}];
+      apple = randomApple();
+      dir = {x: 1, y: 0};
+      nextDir = {x: 1, y: 0};
+      score = 0;
+      running = true;
+      document.getElementById("score").textContent = "คะแนน: 0";
+      if (loop) clearInterval(loop);
+      loop = setInterval(tick, 120);
+    }
+
+    // สุ่มตำแหน่งแอปเปิล
+    function randomApple() {
+      let pos;
+      do {
+        pos = {x: Math.floor(Math.random() * cols), y: Math.floor(Math.random() * rows)};
+      } while (snake.some(s => s.x === pos.x && s.y === pos.y));
+      return pos;
+    }
+
+    // ทำงานในแต่ละรอบของเกม
+    function tick() {
+      if (!running) return;
+
+      // เปลี่ยนทิศ
+      if (nextDir.x !== -dir.x || nextDir.y !== -dir.y)
+        dir = nextDir;
+
+      const head = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
+
+      // ตรวจชนขอบหรือชนตัวเอง
+      if (head.x < 0 || head.y < 0 || head.x >= cols || head.y >= rows ||
+          snake.some(s => s.x === head.x && s.y === head.y)) {
+        running = false;
+        ctx.fillStyle = "rgba(0,0,0,0.5)";
+        ctx.fillRect(0, canvas.height/2 - 30, canvas.width, 60);
+        ctx.fillStyle = "#fff";
+        ctx.font = "20px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("💀ไอ้กาก แตะหน้าจอเพื่อเริ่มใหม่", canvas.width/2, canvas.height/2 + 5);
+        return;
+      }
+
+      snake.unshift(head);
+
+      // กินแอปเปิล
+      if (head.x === apple.x && head.y === apple.y) {
+        score += 10;
+        document.getElementById("score").textContent = "คะแนน: " + score;
+        apple = randomApple();
+      } else {
+        snake.pop();
+      }
+
+      draw();
+    }
+    function draw() {
+      ctx.fillStyle = "#1f2937";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#ef4444";
+      ctx.fillRect(apple.x * cell + 2, apple.y * cell + 2, cell - 4, cell - 4);
+
+      
+      snake.forEach((s, i) => {
+        ctx.fillStyle = i === 0 ? "#22c55e" : "#16a34a";
+        ctx.fillRect(s.x * cell, s.y * cell, cell - 1, cell - 1);
+      });
+    }
+
+    
+    document.getElementById("up").onclick = () => nextDir = {x: 0, y: -1};
+    document.getElementById("down").onclick = () => nextDir = {x: 0, y: 1};
+    document.getElementById("left").onclick = () => nextDir = {x: -1, y: 0};
+    document.getElementById("right").onclick = () => nextDir = {x: 1, y: 0};
+
+    // แตะหน้าจอเพื่อเริ่มใหม่
+    canvas.addEventListener("touchstart", () => {
+      if (!running) reset();
+    });
+
+    // เริ่มเกมตอนเปิดหน้า
+    reset();
+    draw();
+  </script>
+</body>
+</html>
